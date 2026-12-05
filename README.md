@@ -1,10 +1,12 @@
 # الرقية الشاملة والمصحف الشريف — Ruqyah & Quran
 
-**13,000+ downloads · ⭐ 5.0 on the App Store · free · no ads · no account · works offline**
+**3,700+ downloads and 13,000+ update installs (Jun–Nov 2026) · ⭐ 5.0 on the App Store · free · no ads · no account · works offline**
+
+Users in Saudi Arabia, Libya, Egypt and the United States.
 
 [**Download on the App Store →**](https://apps.apple.com/sa/app/id6760603658)
 
-A Flutter app for iOS and Android that brings the Quran, ruqyah, adhkar and prayer times together in one calm, ad-free app. I designed, built and released it alone, from the first line of code to the store listing. The App Store version is 1.1.1.
+A Flutter app, live on the App Store (iOS), that brings the Quran, ruqyah, adhkar and prayer times together in one calm, ad-free app. I designed, built and released it alone, from the first line of code to the store listing. The App Store version is 1.1.1.
 
 ## Features
 - **Madinah Mushaf reader:** all 604 pages, laid out exactly like the printed King Fahd Complex mushaf with its official per-page fonts. It includes a khatma (completion) planner, bookmarks and full-text Quran search.
