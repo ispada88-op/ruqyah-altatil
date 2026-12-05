@@ -1,6 +1,6 @@
 # الرقية الشاملة والمصحف الشريف — Ruqyah & Quran
 
-**3,700+ downloads and 13,000+ update installs (Jun–Nov 2026) · ⭐ 5.0 on the App Store · free · no ads · no account · works offline**
+**4,600+ downloads since launch (Mar 2026) · 13,000+ update installs in the last 6 months · ⭐ 5.0 on the App Store · free · no ads · no account · works offline**
 
 Users in Saudi Arabia, Libya, Egypt and the United States.
 
