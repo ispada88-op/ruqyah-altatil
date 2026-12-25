@@ -24,6 +24,29 @@ class ReleaseEntry {
 }
 
 const Map<String, ReleaseEntry> kReleaseNotes = {
+  '1.1.2': ReleaseEntry(
+    highlights: [
+      (
+        Icons.mosque_outlined,
+        'مواقيت السعودية أدق: بحساب تقويم أم القرى نفسه، وتشمل المدن القريبة من الحدود'
+      ),
+      (
+        Icons.notifications_active_outlined,
+        'أُصلح توقّف تنبيه الأذان بعد أيام: يتجدد الآن كلما عدت إلى التطبيق'
+      ),
+      (
+        Icons.apps_outlined,
+        'أيقونات للوصول السريع في الرئيسية: الرقية والأذكار والتسبيح والقبلة بضغطة'
+      ),
+      (
+        Icons.dark_mode_outlined,
+        'تحسينات للوضع الليلي والشاشات الصغيرة وصفحة الرقية الصوتية'
+      ),
+    ],
+    ctaLabel: 'افتح المواقيت',
+    ctaRoute: AppRoutes.prayerTimes,
+    ctaIcon: Icons.mosque_outlined,
+  ),
   '1.1.1': ReleaseEntry(
     highlights: [
       (

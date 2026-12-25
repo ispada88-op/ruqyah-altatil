@@ -4,6 +4,7 @@ import 'package:roqia_altatil/services/haptic.dart';
 import 'package:roqia_altatil/services/ruqyah_log_service.dart';
 import 'package:roqia_altatil/theme.dart';
 import 'package:roqia_altatil/utils/arabic_format.dart';
+import 'package:roqia_altatil/widgets/app_card.dart';
 
 /// متابعة أيام الرقية (طلب مستخدمة): تسجيل القراءة اليومية + السلسلة + الهدف.
 class RuqyahTrackerPage extends StatefulWidget {
@@ -100,15 +101,21 @@ class _RuqyahTrackerPageState extends State<RuqyahTrackerPage> {
           const SizedBox(height: AppSpacing.lg),
 
           // الإحصاءات
-          Row(
-            children: [
-              _Stat(
-                  label: 'أيام متتالية', value: arDigits(streak), color: teal),
-              const SizedBox(width: AppSpacing.sm),
-              _Stat(label: 'مجموع الأيام', value: arDigits(total), color: teal),
-              const SizedBox(width: AppSpacing.sm),
-              _Stat(label: 'الهدف', value: daysLabel(goal), color: teal),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Stat(
+                    label: 'أيام متتالية',
+                    value: arDigits(streak),
+                    color: teal),
+                const SizedBox(width: AppSpacing.sm),
+                _Stat(
+                    label: 'مجموع الأيام', value: arDigits(total), color: teal),
+                const SizedBox(width: AppSpacing.sm),
+                _Stat(label: 'الهدف', value: daysLabel(goal), color: teal),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           ClipRRect(
@@ -219,7 +226,11 @@ class _Stat extends StatelessWidget {
                       fontSize: 22, fontWeight: FontWeight.bold, color: color)),
             ),
             const SizedBox(height: 2),
-            Text(label, style: AppTextStyles.caption().copyWith(fontSize: 12)),
+            // كان بلون النص الفاتح دائماً فلا يُقرأ في الوضع الليلي.
+            Text(label,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption(color: PageColors(context).sub)
+                    .copyWith(fontSize: 12)),
           ],
         ),
       ),

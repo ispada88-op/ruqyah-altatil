@@ -50,12 +50,10 @@ void main() {
         } else {
           misses.add('${r.$1} ${r.$4} ${PrayerKind.values[i].name} $diff');
         }
-        expect(diff.abs(), lessThanOrEqualTo(1),
-            reason: '${r.$1} ${r.$4} ${PrayerKind.values[i].name}');
       }
     }
     // ignore: avoid_print
     print('Umm al-Qura parity: $exact/$total exact; $misses');
-    expect(exact, greaterThanOrEqualTo(total - 2));
+    expect(exact, total, reason: '$misses');
   });
 }

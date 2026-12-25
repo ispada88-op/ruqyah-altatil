@@ -469,9 +469,13 @@ class _WrittenRoqiaPageState extends State<WrittenRoqiaPage> {
   }
 
   Widget _buildTahrijCard() {
+    // كانت بيضاء في الوضع الليلي أيضاً: بطاقة ساطعة وسط صفحة داكنة.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = isDark ? AppColors.textOnDark : const Color(0xFF6F4E37);
+    final title = isDark ? AppColors.accentGold : const Color(0xFF6F4E37);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.darkSecondary : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFD4AF37), width: 2),
         boxShadow: [
@@ -492,7 +496,7 @@ class _WrittenRoqiaPageState extends State<WrittenRoqiaPage> {
               style: TextStyle(
                 fontSize: _fontSize + 2,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF6F4E37),
+                color: title,
               ),
               textAlign: TextAlign.center,
             ),
@@ -503,7 +507,7 @@ class _WrittenRoqiaPageState extends State<WrittenRoqiaPage> {
             style: TextStyle(
               fontSize: _fontSize,
               height: 2,
-              color: const Color(0xFF6F4E37),
+              color: ink,
             ),
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
@@ -512,20 +516,20 @@ class _WrittenRoqiaPageState extends State<WrittenRoqiaPage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF8E7),
+              color: isDark ? AppColors.darkPrimary : const Color(0xFFFFF8E7),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFD4AF37)),
             ),
             child: Row(
               children: [
-                Icon(Icons.info_outlined, color: const Color(0xFF6F4E37), size: 20),
+                Icon(Icons.info_outlined, color: title, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'ملاحظة: السكوت ساعتين بعد التحريج',
                     style: TextStyle(
                       fontSize: _fontSize - 2,
-                      color: const Color(0xFF6F4E37),
+                      color: ink,
                       fontWeight: FontWeight.w600,
                     ),
                     textDirection: TextDirection.rtl,
@@ -565,8 +569,12 @@ class _WrittenRoqiaPageState extends State<WrittenRoqiaPage> {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          // الخط الكبير: العدد ينزل سطراً بدل أن يخرج الاسم عن البطاقة.
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               if (totalVerses != null)
                 Container(
@@ -584,9 +592,9 @@ class _WrittenRoqiaPageState extends State<WrittenRoqiaPage> {
                     ),
                   ),
                 ),
-              if (totalVerses != null) const SizedBox(width: 12),
               Text(
                 surahName,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: _fontSize + 4,
                   fontWeight: FontWeight.bold,

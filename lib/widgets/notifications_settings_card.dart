@@ -140,7 +140,7 @@ class _NotificationsSettingsCardState extends State<NotificationsSettingsCard> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'أذكار من حصن المسلم + تذكير يومي بالرقية (٨م)',
+                      'أذكار من حصن المسلم + تذكير يومي بالرقية (٨م، وفي رمضان ٤:٣٠ عصراً)',
                       style: AppTextStyles.caption(
                         color: isDark
                             ? AppColors.textOnDarkSecondary

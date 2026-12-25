@@ -158,7 +158,7 @@ class _MushafIndexPageState extends State<MushafIndexPage> {
                     controller: _search,
                     textDirection: TextDirection.rtl,
                     decoration: InputDecoration(
-                      hintText: 'ابحث باسم السورة أو رقمها',
+                      hintText: 'اسم السورة أو رقمها',
                       prefixIcon: const Icon(Icons.search_outlined),
                       isDense: true,
                       border: OutlineInputBorder(

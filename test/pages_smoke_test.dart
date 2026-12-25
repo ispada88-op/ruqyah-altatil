@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:roqia_altatil/config/app_identity.dart';
+import 'package:provider/provider.dart';
 import 'package:roqia_altatil/pages/after_prayer_page.dart';
+import 'package:roqia_altatil/pages/audio_roqia_page.dart';
 import 'package:roqia_altatil/pages/bookmarks_page.dart';
 import 'package:roqia_altatil/pages/feedback_page.dart';
 import 'package:roqia_altatil/pages/home_page.dart';
@@ -15,9 +17,13 @@ import 'package:roqia_altatil/pages/program_page.dart';
 import 'package:roqia_altatil/pages/quran_search_page.dart';
 import 'package:roqia_altatil/pages/section_hubs.dart';
 import 'package:roqia_altatil/pages/ruqyah_rules_page.dart';
+import 'package:roqia_altatil/pages/ruqyah_tracker_page.dart';
+import 'package:roqia_altatil/pages/written_roqia_page.dart';
+import 'package:roqia_altatil/services/audio_player_service.dart';
 import 'package:roqia_altatil/services/bookmarks_service.dart';
 import 'package:roqia_altatil/services/khatma_service.dart';
 import 'package:roqia_altatil/services/prayer_times_service.dart';
+import 'package:roqia_altatil/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// كل الشاشات الجديدة تُبنى بلا استثناءات مع قارئ الشاشة (semantics) وخط ×١٫٣
@@ -84,9 +90,9 @@ void main() {
       });
 
   Future<void> pumpPage(WidgetTester tester, Widget page,
-      {bool dark = false, double height = 740}) async {
+      {bool dark = false, double height = 740, double width = 360}) async {
     await loadFonts();
-    tester.view.physicalSize = Size(360, height);
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
@@ -161,12 +167,13 @@ void main() {
     expect(find.text('عدّاد التسبيح والأدعية'), findsOneWidget);
   });
 
-  smoke('home: sections + sadaqa line, no long link lists', (t) async {
+  smoke('home: quick icons + sadaqa line, no long link lists', (t) async {
     located();
     await pumpPage(t, const HomePage(), height: 2600);
-    expect(find.text('الرقية'), findsOneWidget);
-    expect(find.text('الأذكار'), findsOneWidget);
-    expect(find.text('الصلاة'), findsOneWidget);
+    // الأقسام في الشريط السفلي؛ هنا أكثر ما يُفتح منها بأيقونة واحدة لكل صفحة.
+    for (final tile in kHomeTiles) {
+      expect(find.text(tile.label), findsOneWidget, reason: tile.label);
+    }
     expect(find.text('الختمة'), findsOneWidget);
     expect(find.text('العلامات'), findsOneWidget);
     expect(find.text('البحث'), findsOneWidget);
@@ -241,5 +248,37 @@ void main() {
   smoke('after-prayer page', (t) async {
     located();
     await pumpPage(t, const AfterPrayerPage());
+  });
+
+  // أخطاء ظهرت في فحص ٢٠٢٦-١٢-٢٣ بعرض ٣٢٠ وخط ×١٫٣ (آيفون SE بتكبير الشاشة).
+  smoke('written ruqyah: the largest reading font keeps surah titles inside',
+      (t) async {
+    SharedPreferences.setMockInitialValues({'written_font_size': 32.0});
+    await pumpPage(t, const WrittenRoqiaPage(), width: 320, height: 6000);
+    expect(find.text('طريقة التحريج على النفس'), findsOneWidget);
+  });
+
+  smoke('audio ruqyah: the controls row fits a 320 screen', (t) async {
+    await pumpPage(
+        t,
+        ChangeNotifierProvider.value(
+            value: AudioPlayerService.instance,
+            child: const Scaffold(body: AudioRoqiaPage())),
+        width: 320,
+        height: 1600);
+    expect(find.bySemanticsLabel('رجوع عشر ثوانٍ'), findsOneWidget);
+  });
+
+  smoke('tracker, dark: the stat labels are readable', (t) async {
+    await pumpPage(t, const RuqyahTrackerPage(), dark: true, width: 320);
+    final label = t.widget<Text>(find.text('مجموع الأيام'));
+    expect(label.style!.color, AppColors.textOnDarkSecondary);
+  });
+
+  smoke('feedback: the send button grows with the text', (t) async {
+    await pumpPage(t, const FeedbackPage(), width: 320, height: 1800);
+    final text = t.getSize(find.text('إرسال')).height;
+    final button = t.getSize(find.byType(ElevatedButton)).height;
+    expect(button, greaterThanOrEqualTo(text));
   });
 }

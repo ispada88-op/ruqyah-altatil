@@ -15,6 +15,7 @@ import 'package:roqia_altatil/services/notification_service.dart';
 import 'package:roqia_altatil/services/prayer_reminders.dart';
 import 'package:roqia_altatil/services/prayer_times_service.dart';
 import 'package:roqia_altatil/services/review_service.dart';
+import 'package:roqia_altatil/services/umm_al_qura_times.dart';
 import 'package:roqia_altatil/services/widget_sync_service.dart';
 import 'package:roqia_altatil/theme.dart';
 import 'package:roqia_altatil/config/app_identity.dart';
@@ -40,6 +41,10 @@ Future<void> main() async {
       final qcf = await rootBundle.loadString('assets/fonts/qcf4/NOTICE.txt');
       yield LicenseEntryWithLineBreaks(
           ['KFGQPC Hafs page fonts (King Fahd Glorious Quran Printing Complex)'], qcf);
+      // معادلة مواقيت أم القرى (ontime-prayer): رخصة MIT تشترط إرفاق نصها.
+      yield const LicenseEntryWithLineBreaks(
+          ['ontime-prayer (Umm al-Qura prayer times formula)'],
+          kUmmAlQuraFormulaLicense);
     });
 
     // ═══ Edge-to-edge display + transparent system bars (Android) ═══
@@ -180,6 +185,8 @@ class _RuqyahAppState extends State<RuqyahApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       // ignore: discarded_futures
       _autoLocate();
+      // ignore: discarded_futures
+      NotificationService.instance.refreshIfStale();
     }
     // عند الدخول والخروج: آخر ورد وآخر مواقيت في الودجت (المقارنة تمنع التكرار).
     if (state == AppLifecycleState.resumed ||

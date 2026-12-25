@@ -168,6 +168,10 @@ class _AudioRoqiaPageState extends State<AudioRoqiaPage> {
     );
   }
 
+  /// اسم الزر لقارئ الشاشة (الأيقونة وحدها لا تُقرأ).
+  Widget _named(String label, Widget button) =>
+      Semantics(button: true, label: label, child: button);
+
   Widget _buildForwardButton() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -250,36 +254,43 @@ class _AudioRoqiaPageState extends State<AudioRoqiaPage> {
             children: [
               const SizedBox(height: AppSpacing.xl),
 
-              // Circle container
-              Container(
-                width: circle,
-                height: circle,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [AppColors.darkTeal, AppColors.primaryTealDark]
-                        : [AppColors.primaryTeal, AppColors.accentGold],
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: (isDark ? AppColors.darkTeal : AppColors.primaryTeal)
-                          .withValues(alpha: 0.4),
-                      blurRadius: 32,
-                      offset: const Offset(0, 8),
+              // الدائرة الكبيرة تحمل علامة تشغيل فيضغطها الناس: تعمل كزر التشغيل
+              // (مستبعدة من قارئ الشاشة لأن الزر الذي تحتها يكفي).
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: _playPause,
+                child: Container(
+                  width: circle,
+                  height: circle,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? [AppColors.darkTeal, AppColors.primaryTealDark]
+                          : [AppColors.primaryTeal, AppColors.accentGold],
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: svc.isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : Icon(
-                          svc.isPlaying
-                              ? Icons.music_note
-                              : Icons.play_circle_outlined,
-                          size: 80,
-                          color: Colors.white,
-                        ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            (isDark ? AppColors.darkTeal : AppColors.primaryTeal)
+                                .withValues(alpha: 0.4),
+                        blurRadius: 32,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: svc.isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Icon(
+                            svc.isPlaying
+                                ? Icons.music_note
+                                : Icons.play_circle_outlined,
+                            size: 80,
+                            color: Colors.white,
+                          ),
+                  ),
                 ),
               ),
 
@@ -405,17 +416,23 @@ class _AudioRoqiaPageState extends State<AudioRoqiaPage> {
               const SizedBox(height: AppSpacing.lg),
 
               // Controls row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildLoopButton(svc),
-                  const SizedBox(width: AppSpacing.md),
-                  _buildRewindButton(),
-                  const SizedBox(width: AppSpacing.md),
-                  _buildPlayButton(svc),
-                  const SizedBox(width: AppSpacing.md),
-                  _buildForwardButton(),
-                ],
+              // الشاشات الضيقة (٣٢٠): الصف يصغر بدل أن يخرج عن الحافة.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _named(svc.isLooping ? 'إيقاف التكرار' : 'تكرار',
+                        _buildLoopButton(svc)),
+                    const SizedBox(width: AppSpacing.md),
+                    _named('رجوع عشر ثوانٍ', _buildRewindButton()),
+                    const SizedBox(width: AppSpacing.md),
+                    _named(svc.isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
+                        _buildPlayButton(svc)),
+                    const SizedBox(width: AppSpacing.md),
+                    _named('تقديم عشر ثوانٍ', _buildForwardButton()),
+                  ],
+                ),
               ),
 
               const SizedBox(height: AppSpacing.md),

@@ -152,7 +152,7 @@ class _PrayerRemindersCardState extends State<PrayerRemindersCard>
                         style: AppTextStyles.subheader(color: textColor)),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'تُجدَّد التذكيرات كلما فتحت التطبيق (أسبوعاً قادماً)، '
+                      'تُجدَّد التنبيهات كلما فتحت التطبيق، '
                       'فافتحه مرة كل بضعة أيام ليستمر وصولها.',
                       style: AppTextStyles.caption(color: subColor),
                     ),

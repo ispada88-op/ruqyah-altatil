@@ -90,8 +90,9 @@ class _MainShellState extends State<MainShell> {
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Mini player يظهر تلقائياً عندما الصوت محمل
-            const MiniPlayer(),
+            // Mini player يظهر تلقائياً عندما الصوت محمل. صفحة الصوت فيها أزرارها
+            // الكاملة، وكان يغطيها.
+            if (path != AppRoutes.audioRoqia) const MiniPlayer(),
             Container(
               decoration: BoxDecoration(
                 boxShadow: [

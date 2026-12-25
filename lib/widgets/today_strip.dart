@@ -9,6 +9,7 @@ import 'package:roqia_altatil/services/haptic.dart';
 import 'package:roqia_altatil/services/khatma_service.dart';
 import 'package:roqia_altatil/services/prayer_times_service.dart';
 import 'package:roqia_altatil/theme.dart';
+import 'package:roqia_altatil/utils/app_clock.dart';
 import 'package:roqia_altatil/utils/arabic_format.dart';
 
 export 'package:roqia_altatil/utils/arabic_format.dart' show shortLeftAr;
@@ -51,7 +52,7 @@ class _TodayStripState extends State<TodayStrip> {
     return ListenableBuilder(
       listenable: _all,
       builder: (context, _) {
-        final now = DateTime.now();
+        final now = appClock();
         final next = _prayer.hasLocation ? _prayer.nextPrayer(now) : null;
         final prev = _prayer.hasLocation ? _prayer.previousPrayer(now) : null;
         final k = _khatma;
@@ -108,13 +109,13 @@ class _TodayStripState extends State<TodayStrip> {
     required VoidCallback onTap,
   }) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
       onTap: () {
         Haptic.light();
         onTap();
       },
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
+        constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: [
             AppIconBadge(icon, color: iconColor),

@@ -10,6 +10,7 @@ import 'package:roqia_altatil/services/haptic.dart';
 import 'package:roqia_altatil/services/notification_service.dart';
 import 'package:roqia_altatil/services/prayer_times_service.dart';
 import 'package:roqia_altatil/theme.dart';
+import 'package:roqia_altatil/utils/app_clock.dart';
 import 'package:roqia_altatil/utils/arabic_format.dart';
 import 'package:roqia_altatil/utils/arabic_search.dart';
 import 'package:roqia_altatil/utils/hijri.dart';
@@ -143,9 +144,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
                         _SetupCard(
                             busy: _gpsBusy, onGps: _useGps, onCity: _pickCity)
                       else ...[
-                        _NextPrayerHero(now: DateTime.now()),
+                        _NextPrayerHero(now: appClock()),
                         const SizedBox(height: AppSpacing.md),
-                        _TimesCard(now: DateTime.now()),
+                        _TimesCard(now: appClock()),
                         const SizedBox(height: AppSpacing.md),
                         Row(
                           children: [
@@ -370,6 +371,7 @@ class _TimesCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
                   child: _DatesLine(now: now, isDark: isDark),

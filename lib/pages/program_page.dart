@@ -112,6 +112,7 @@ class _ProgramPageState extends State<ProgramPage> {
                       padding: AppSpacing.paddingLg,
                       child: Column(children: [
                         Text('المداومة على الرقية والأذكار',
+                            textAlign: TextAlign.center,
                             style: AppTextStyles.subheader(color: c.ink)),
                         const SizedBox(height: AppSpacing.xs),
                         Text('أنجز بنود اليوم كلها فيُسجَّل يومك ويزيد تتابعك',
@@ -164,6 +165,7 @@ class _ProgramPageState extends State<ProgramPage> {
                         const SizedBox(height: AppSpacing.md),
                         Wrap(
                           spacing: AppSpacing.sm,
+                          alignment: WrapAlignment.center,
                           children: [
                             for (final g in RuqyahLogService.goals)
                               ChoiceChip(

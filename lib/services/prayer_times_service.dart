@@ -2,20 +2,17 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:adhan/adhan.dart' as adhan;
-// تقريب تقويم أم القرى يحتاج الأوقات الخام قبل تقريب المكتبة لأقرب دقيقة.
-// ignore: implementation_imports
-import 'package:adhan/src/internal/shadow_length.dart';
-// ignore: implementation_imports
-import 'package:adhan/src/internal/solar_time.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/prayer_cities.dart';
+import '../data/saudi_border.dart';
 import '../data/saudi_places.dart';
 import '../utils/hijri.dart';
 import 'error_reporter.dart';
+import 'umm_al_qura_times.dart';
 
 /// أوقات اليوم: الفجر، الشروق (ليس صلاة)، الظهر، العصر، المغرب، العشاء.
 enum PrayerKind {
@@ -155,8 +152,10 @@ class PrayerDay {
 
 /// الحساب نفسه كدالة نقية (بلا تخزين ولا واجهة) — قابلة للاختبار.
 ///
-/// طريقة أم القرى: العشاء بعد المغرب بـ٩٠ دقيقة، وفي رمضان بـ١٢٠ (كما في
-/// تقويم أم القرى). رمضان يُعرف من جدول أم القرى المضمَّن (انظر [isRamadanUmmAlQura]).
+/// طريقة أم القرى: العشاء بعد المغرب بـ٩٠ دقيقة، وفي رمضان بـ١٢٠ داخل السعودية
+/// فقط: التأخير قرار وزارة الشؤون الإسلامية السعودية رفقاً بالصائمين، لا حساب فلكي،
+/// فلا يُطبَّق على البحرين وعُمان واليمن التي تأخذ الطريقة نفسها.
+/// [ramadan] هل اليوم من رمضان؟ null = جدول أم القرى المضمَّن ([isRamadanUmmAlQura]).
 PrayerDay computePrayerDay({
   required double lat,
   required double lon,
@@ -165,7 +164,11 @@ PrayerDay computePrayerDay({
   required PrayerMadhab madhab,
   PrayerHighLat highLat = PrayerHighLat.auto,
   tz.Location? zone,
+  bool? ramadan,
 }) {
+  final lateIsha = method == PrayerMethod.ummAlQura &&
+      (ramadan ?? isRamadanUmmAlQura(date)) &&
+      isInSaudiArabia(lat, lon);
   adhan.PrayerTimes calc(double useLat, DateTime d) {
     final params = method._buildParams();
     params.madhab =
@@ -182,7 +185,7 @@ PrayerDay computePrayerDay({
           : adhan.HighLatitudeRule.middle_of_the_night,
     };
     params.highLatitudeRule = rule;
-    if (method == PrayerMethod.ummAlQura && isRamadanUmmAlQura(date)) {
+    if (lateIsha) {
       params.adjustments.isha = params.adjustments.isha + 30;
     }
     return adhan.PrayerTimes(
@@ -225,8 +228,8 @@ PrayerDay computePrayerDay({
     }
   }
   if (method == PrayerMethod.ummAlQura && lat.abs() <= kHighLatitudeDeg) {
-    final official = ummAlQuraDisplayTimes(lat, lon, utcDay, madhab,
-        ramadan: isRamadanUmmAlQura(date));
+    final official =
+        ummAlQuraDisplayTimes(lat, lon, utcDay, madhab, ramadan: lateIsha);
     if (official != null) {
       return PrayerDay(DateTime(date.year, date.month, date.day), official);
     }
@@ -241,14 +244,9 @@ PrayerDay computePrayerDay({
   });
 }
 
-/// أوقات أم القرى كما يعرضها تقويم أم القرى الرسمي (ummulqura.org.sa).
-///
-/// الحساب نفسه (فجر ١٨٫٥°، عشاء بعد المغرب بـ٩٠ دقيقة و١٢٠ في رمضان)، لكن
-/// التقويم الرسمي لا يقرّب لأقرب دقيقة كما تفعل مكتبة adhan. القاعدة مستخرجة
-/// بمطابقة جداوله المنشورة (١٦ موقعاً بإحداثياته الرسمية في يومين: ٩٤ من ٩٦ وقتاً
-/// مطابقة تماماً والباقي دقيقة واحدة — انظر test/prayer_official_timetables_test):
-/// الشروق للأسفل، والظهر والمغرب والعشاء للأعلى، والفجر والعصر بعد نصف دقيقة للأعلى.
-/// null إن تعذّر الحساب (لا شروق/غروب)، فيعود المستدعي لحساب المكتبة.
+/// أوقات أم القرى كما يعرضها تقويم أم القرى الرسمي (ummulqura.org.sa) بالدقيقة:
+/// الحساب في [ummAlQuraDay]، وفحصه على جداول الموقع في test/umm_al_qura_official_test.
+/// null إن تعذّر (لا شروق/غروب)، فيعود المستدعي لحساب المكتبة.
 Map<PrayerKind, DateTime>? ummAlQuraDisplayTimes(
   double lat,
   double lon,
@@ -256,27 +254,24 @@ Map<PrayerKind, DateTime>? ummAlQuraDisplayTimes(
   PrayerMadhab madhab, {
   required bool ramadan,
 }) {
-  final base = DateTime.utc(utcDay.year, utcDay.month, utcDay.day);
-  final st = SolarTime(base, adhan.Coordinates(lat, lon));
-  final fajr = st.hourAngle(-18.5, false);
-  final asr = st.afternoon(madhab == PrayerMadhab.hanafi
-      ? ShadowLength.double
-      : ShadowLength.single);
-  final isha = st.sunset + (ramadan ? 2.0 : 1.5);
-  if (![fajr, st.sunrise, st.transit, asr, st.sunset].every((h) => h.isFinite)) {
-    return null;
-  }
-  DateTime at(int minute) => base.add(Duration(minutes: minute)).toLocal();
-  int up(double h) => (h * 60).ceil();
-  int upHalf(double h) => (h * 60 + 0.5).ceil();
-  int down(double h) => (h * 60).floor();
+  // السعودية كلها تُحسب بمنطقة ٣ كالموقع الرسمي. لغيرها أقرب مضاعف لثلاث ساعات:
+  // يبقى اليوم كاملاً داخل حدوده، وبلا كسور عشرية في حساب منتصف الليل.
+  final zone = 3 * (lon / 45).round();
+  final day = ummAlQuraDay(utcDay, lat, lon,
+      zone: zone,
+      ramadan: ramadan,
+      shadow: madhab == PrayerMadhab.hanafi ? 2 : 1);
+  if (day == null) return null;
+  final midnight = DateTime.utc(utcDay.year, utcDay.month, utcDay.day)
+      .subtract(Duration(hours: zone));
+  DateTime at(int minute) => midnight.add(Duration(minutes: minute)).toLocal();
   return {
-    PrayerKind.fajr: at(upHalf(fajr)),
-    PrayerKind.sunrise: at(down(st.sunrise)),
-    PrayerKind.dhuhr: at(up(st.transit)),
-    PrayerKind.asr: at(upHalf(asr)),
-    PrayerKind.maghrib: at(up(st.sunset)),
-    PrayerKind.isha: at(up(isha)),
+    PrayerKind.fajr: at(day.fajr),
+    PrayerKind.sunrise: at(day.sunrise),
+    PrayerKind.dhuhr: at(day.dhuhr),
+    PrayerKind.asr: at(day.asr),
+    PrayerKind.maghrib: at(day.maghrib),
+    PrayerKind.isha: at(day.isha),
   };
 }
 
@@ -296,23 +291,22 @@ double _distanceKm(double lat1, double lon1, double lat2, double lon2) {
   return 2 * r * math.asin(math.min(1.0, math.sqrt(a)));
 }
 
-/// الطريقة الافتراضية لموقع GPS: طريقة أقرب مدينة جاهزة في نطاق ٣٠٠ كم (الكويت،
-/// قطر، الإمارات، مصر، تركيا…)، وإلا أم القرى داخل السعودية، وإلا رابطة العالم
-/// الإسلامي. المستخدم يغيّرها من الإعدادات.
+/// الطريقة الافتراضية لموقع GPS: أم القرى داخل حدود السعودية دائماً (حفر الباطن
+/// أقرب إلى الكويت، والقريات إلى الأردن، فلا تكفي أقرب مدينة)، وخارجها طريقة أقرب
+/// مدينة جاهزة في نطاق ٣٠٠ كم، وإلا رابطة العالم الإسلامي. المستخدم يغيّرها من الإعدادات.
 PrayerMethod defaultMethodFor(double lat, double lon) {
+  if (isInSaudiArabia(lat, lon)) return PrayerMethod.ummAlQura;
   PrayerCity? nearest;
   var best = 300.0;
   for (final c in kPrayerCities) {
+    if (c.country == 'السعودية') continue;
     final d = _distanceKm(lat, lon, c.lat, c.lon);
     if (d <= best) {
       best = d;
       nearest = c;
     }
   }
-  final byCity = nearest == null ? null : PrayerMethod.byId(nearest.method);
-  if (byCity != null) return byCity;
-  final inSaudi = lat >= 16 && lat <= 32.2 && lon >= 34.5 && lon <= 50.8;
-  return inSaudi ? PrayerMethod.ummAlQura : PrayerMethod.muslimWorldLeague;
+  return PrayerMethod.byId(nearest?.method) ?? PrayerMethod.muslimWorldLeague;
 }
 
 /// نص الموقع حين لا تُعرف مدينة قريبة.

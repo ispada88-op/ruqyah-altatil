@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:roqia_altatil/config/app_links.dart';
 import 'package:roqia_altatil/services/error_reporter.dart';
 import 'package:roqia_altatil/theme.dart';
+import 'package:roqia_altatil/widgets/app_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class FeedbackPage extends StatefulWidget {
@@ -384,12 +385,13 @@ $message
                   // Submit Button
                   SizedBox(
                     width: double.infinity,
-                    height: 60,
+                    // ارتفاع أدنى لا ثابت: النص المكبّر كان يُقصّ داخل ٦٠.
                     child: ElevatedButton(
                       onPressed: _isSending ? null : _sendFeedback,
                       style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(60),
                         backgroundColor: isDark ? AppColors.darkTeal : AppColors.primaryTeal,
-                        foregroundColor: Colors.white,
+                        foregroundColor: PageColors(context).onTeal,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -415,7 +417,8 @@ $message
                                 const SizedBox(width: 12),
                                 Text(
                                   'إرسال',
-                                  style: AppTextStyles.subheader(color: Colors.white)
+                                  style: AppTextStyles.subheader(
+                                          color: PageColors(context).onTeal)
                                       .copyWith(fontWeight: FontWeight.bold),
                                 ),
                               ],

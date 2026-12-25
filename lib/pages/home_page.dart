@@ -15,9 +15,23 @@ import 'package:roqia_altatil/services/share_service.dart';
 import 'package:roqia_altatil/theme.dart';
 import 'package:roqia_altatil/config/app_identity.dart';
 import 'package:roqia_altatil/widgets/app_card.dart';
-import 'package:roqia_altatil/widgets/menu_group.dart';
+import 'package:roqia_altatil/widgets/icon_tiles.dart';
+import 'package:roqia_altatil/widgets/menu_group.dart' show RuqyahBadge;
 import 'package:roqia_altatil/widgets/quran_text.dart';
 import 'package:roqia_altatil/widgets/today_strip.dart';
+
+/// أكثر ما يُفتح من الأقسام، بضغطة من الرئيسية (الأقسام نفسها في الشريط السفلي).
+const List<IconTile> kHomeTiles = [
+  IconTile('رقية صوتية', AppRoutes.audioRoqia, icon: Icons.headphones_outlined),
+  IconTile('رقية مكتوبة', AppRoutes.writtenRoqia,
+      icon: Icons.text_snippet_outlined),
+  IconTile('الرقية المستقلة', AppRoutes.generalRuqyah, iconWidget: RuqyahBadge()),
+  IconTile('التحصين', AppRoutes.tahseen, icon: Icons.shield_moon_outlined),
+  IconTile('الصباح والمساء', AppRoutes.adhkar, icon: Icons.wb_twilight_outlined),
+  IconTile('أذكار الصلاة', AppRoutes.afterPrayer, icon: Icons.menu_book_outlined),
+  IconTile('التسبيح', AppRoutes.dhikr, icon: Icons.touch_app_outlined),
+  IconTile('القبلة', AppRoutes.qibla, icon: Icons.explore_outlined),
+];
 
 /// Enhanced home page with professional design.
 class HomePage extends StatelessWidget {
@@ -110,30 +124,10 @@ class HomePage extends StatelessWidget {
 
                 const SizedBox(height: AppSpacing.xl),
 
-                // ٢) الأقسام: كل قسم قائمة قائمة بذاتها (المصحف في البطاقة أعلاه).
-                const MenuGroup(
-                  title: 'الأقسام',
-                  rows: [
-                    MenuRow(
-                      title: 'الرقية',
-                      subtitle: 'رقية التعطيل • الرقية المستقلة • رقى حسب الحالة',
-                      icon: Icons.healing_outlined,
-                      route: AppRoutes.ruqyahHub,
-                    ),
-                    MenuRow(
-                      title: 'الأذكار',
-                      subtitle: 'حصن المسلم • التحصين • التسبيح • التذكيرات',
-                      icon: Icons.wb_twilight_outlined,
-                      route: AppRoutes.adhkarHub,
-                    ),
-                    MenuRow(
-                      title: 'الصلاة',
-                      subtitle: 'المواقيت • القبلة • أذكار بعد الصلاة',
-                      icon: Icons.mosque_outlined,
-                      route: AppRoutes.prayerTimes,
-                    ),
-                  ],
-                ).animate().fadeIn(delay: 200.ms, duration: 500.ms),
+                // ٢) وصول سريع بالأيقونات (الأقسام كلها في الشريط السفلي).
+                const IconTileGrid(tiles: kHomeTiles, columns: 4)
+                    .animate()
+                    .fadeIn(delay: 200.ms, duration: 500.ms),
 
                 const SizedBox(height: AppSpacing.lg),
 
@@ -345,27 +339,37 @@ class _MushafHeroState extends State<_MushafHero> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   // ما يخصّ المصحف: الختمة والعلامات والبحث.
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
+                  Row(
                     children: [
                       for (final (icon, label, route) in [
                         (Icons.flag_outlined, 'الختمة', AppRoutes.khatma),
                         (Icons.bookmarks_outlined, 'العلامات', AppRoutes.bookmarks),
                         (Icons.manage_search_outlined, 'البحث', AppRoutes.quranSearch),
                       ])
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            visualDensity: VisualDensity.compact,
+                        Expanded(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              minimumSize: const Size(0, 44),
+                            ),
+                            onPressed: () {
+                              Haptic.light();
+                              context.go(route);
+                            },
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(icon, size: 20),
+                                  const SizedBox(width: 6),
+                                  Text(label,
+                                      style: AppTextStyles.button(color: Colors.white)),
+                                ],
+                              ),
+                            ),
                           ),
-                          onPressed: () {
-                            Haptic.light();
-                            context.go(route);
-                          },
-                          icon: Icon(icon, size: 20),
-                          label: Text(label,
-                              style: AppTextStyles.button(color: Colors.white)),
                         ),
                     ],
                   ),

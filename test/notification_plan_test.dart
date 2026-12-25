@@ -60,6 +60,19 @@ void main() {
     expect(times.map((t) => t.hour).toSet(), {9});
   });
 
+  test('skip: مواعيد التراويح تُستبعد ولا تُنقص الميزانية', () {
+    final loc = tz.getLocation('Asia/Riyadh');
+    final times = NotificationPlan.dhikrTimes(
+      now: tz.TZDateTime(loc, 2027, 2, 15),
+      slots: NotificationPlan.slotsFor(3),
+      budget: 8,
+      isQuietHour: quiet,
+      skip: (t) => t.hour == 21,
+    );
+    expect(times.length, 8);
+    expect(times.any((t) => t.hour == 21), isFalse);
+  });
+
   test('nextAt: today if still ahead, otherwise tomorrow', () {
     final loc = tz.getLocation('Asia/Riyadh');
     expect(NotificationPlan.nextAt(tz.TZDateTime(loc, 2026, 9, 28, 19, 59), 20),

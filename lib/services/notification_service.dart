@@ -19,6 +19,8 @@ import 'prayer_reminders.dart';
 import 'khatma_service.dart';
 import 'prayer_times_service.dart';
 import '../data/hisn_almuslim_dhikr.dart';
+import '../utils/app_clock.dart';
+import '../utils/hijri.dart' show isRamadanUmmAlQura;
 
 /// خدمة الإشعارات: ترسل ذكراً قصيراً كل 3 أو 5 ساعات (يختاره المستخدم)
 /// + تذكيراً يومياً واحداً بقراءة الرقية الساعة 8 مساءً.
@@ -38,9 +40,6 @@ class NotificationService {
   static const _kAyahOnlyKey = 'notifications_ayah_only'; // آيات قصيرة فقط
   static const _channelId = 'ruqyah_dhikr_channel';
   static const _channelName = 'تذكير بالأذكار';
-
-  /// التذكير اليومي بالرقية: الساعة 8م (لا يتعارض مع مواعيد الأذكار 9/12/15/18/21 أو 9/14/19).
-  static const int _ruqyahReminderHour = 20;
 
   /// IDs التذكير اليومي تبدأ من 500 حتى لا تتداخل مع إشعارات الأذكار (0..58).
   static const int _ruqyahIdBase = 500;
@@ -89,6 +88,9 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+
+  /// متى بُنيت الخطة الحالية (null = لم تُبنَ، أو تعثّرت فتُعاد عند أول عودة).
+  DateTime? _plannedAt;
 
   Future<bool> get isEnabled async {
     final prefs = await SharedPreferences.getInstance();
@@ -161,6 +163,11 @@ class NotificationService {
   /// ونافذة عدم الإزعاج تصبح بلا معنى. الآن: منطقة الجهاز، ثم الرياض كاحتياط.
   Future<void> _initTimeZone() async {
     tz_data.initializeTimeZones();
+    await _applyDeviceZone();
+  }
+
+  /// يضبط المنطقة على منطقة الجهاز الآن. يرجع true إن تغيّرت (سافر المستخدم).
+  Future<bool> _applyDeviceZone() async {
     String? deviceZone;
     try {
       deviceZone = (await FlutterTimezone.getLocalTimezone()).identifier;
@@ -171,10 +178,12 @@ class NotificationService {
       if (name == null || name.isEmpty) continue;
       try {
         tz.setLocalLocation(tz.getLocation(name));
+        final changed = _timeZoneName != name;
         _timeZoneName = name;
-        return;
+        return changed;
       } catch (_) {/* unknown id on this tz database — try the next one */}
     }
+    return false;
   }
 
   /// طلب الإذن من المستخدم.
@@ -310,6 +319,7 @@ class NotificationService {
   Future<void> _scheduleAllImpl() async {
     if (!_initialized) await initialize();
 
+    _plannedAt = appClock();
     try {
       await cancelAll();
       var failed = 0;
@@ -402,11 +412,15 @@ class NotificationService {
       // الطويلة حتى لا يضيع لو تعثّر أي شيء بعدها.
       Future<void> scheduleDailyRuqyah() async {
         final (title, body) = _ruqyahReminders[now.day % _ruqyahReminders.length];
+        final (hour, minute) = NotificationPlan.ruqyahTime(
+            ramadan: isRamadanUmmAlQura(now) ||
+                isRamadanUmmAlQura(DateTime(
+                    now.year, now.month, now.day + kRamadanAheadDays)));
         if (!await _zone(
           _ruqyahIdBase,
           title,
           body,
-          NotificationPlan.nextAt(now, _ruqyahReminderHour),
+          NotificationPlan.nextAt(now, hour, minute: minute),
           details,
           match: DateTimeComponents.time,
         )) {
@@ -461,10 +475,15 @@ class NotificationService {
               n.kind == PlannedKind.prayerAlert && adhanDetails != null
                   ? adhanDetails
                   : prayerDetails,
-              mode: exact && n.kind == PlannedKind.prayerAlert
+              mode: exact && n.isCritical
                   ? AndroidScheduleMode.exactAllowWhileIdle
                   : AndroidScheduleMode.inexactAllowWhileIdle,
               payload: n.payload,
+              match: switch (n.repeat) {
+                PlannedRepeat.once => null,
+                PlannedRepeat.daily => DateTimeComponents.time,
+                PlannedRepeat.weekly => DateTimeComponents.dayOfWeekAndTime,
+              },
             );
             if (ok) {
               prayerCount++;
@@ -478,6 +497,7 @@ class NotificationService {
       }
 
       if (failed > 0) {
+        _plannedAt = null;
         ErrorReporter.report(StateError('$failed notifications failed to schedule'),
             StackTrace.current,
             context: 'NotificationService._scheduleAll');
@@ -505,6 +525,7 @@ class NotificationService {
             adhkarCount: adhkarCount,
             prayerCount: isIos ? prayerCount : 0),
         isQuietHour: _isQuietHour,
+        skip: _isTaraweeh,
       );
       final ayahOnly = prefs.getBool(_kAyahOnlyKey) ?? false;
       for (final scheduledDate in times) {
@@ -530,6 +551,7 @@ class NotificationService {
             '${custom.length} custom (every $hours hrs, tz=$_timeZoneName)');
       }
     } catch (e, st) {
+      _plannedAt = null;
       ErrorReporter.report(e, st, context: 'NotificationService._scheduleAll');
     }
   }
@@ -557,6 +579,16 @@ class NotificationService {
   /// إعادة الجدولة عند فتح التطبيق: تجدّد نافذة الأذكار الدورية (إن كانت
   /// مفعّلة) وتذكيرات المستخدم الخاصة.
   Future<void> rescheduleIfEnabled() => _scheduleAll();
+
+  /// عند العودة إلى التطبيق. iPhone يُبقيه في الذاكرة أياماً بلا إقلاع جديد، والخطة
+  /// تغطي أياماً معدودة، فكان الأذان ينقطع عمّن يفتح التطبيق كل يوم. تُجدَّد إن قدُمت
+  /// ([NotificationPlan.isStale]) أو تغيّرت منطقة الجهاز الزمنية.
+  Future<void> refreshIfStale() async {
+    final moved = _initialized && await _applyDeviceZone();
+    if (moved || NotificationPlan.isStale(_plannedAt, appClock())) {
+      await _scheduleAll();
+    }
+  }
 
   /// إلغاء كل الإشعارات.
   Future<void> cancelAll() async {
@@ -652,6 +684,19 @@ class NotificationService {
     }
   }
 
+  /// وقت العشاء والتراويح في رمضان. بلا موقع محدد: من ٧:٣٠ إلى ٩:٣٠ مساءً.
+  bool _isTaraweeh(DateTime t) {
+    final date = DateTime(t.year, t.month, t.day);
+    final ramadan = isRamadanUmmAlQura(date);
+    if (!ramadan) return false;
+    final isha = PrayerTimesService.instance.dayFor(date)?[PrayerKind.isha];
+    if (isha == null) {
+      final m = t.hour * 60 + t.minute;
+      return m >= 19 * 60 + 30 && m < 21 * 60 + 30;
+    }
+    return isTaraweehTime(t, isha: isha, ramadan: ramadan);
+  }
+
   bool _isQuietHour(int hour) {
     if (_quietStartHour > _quietEndHour) {
       return hour >= _quietStartHour || hour < _quietEndHour;
@@ -665,18 +710,34 @@ class NotificationService {
 class NotificationPlan {
   NotificationPlan._();
 
+  /// خطة مضت عليها هذه المدة تُجدَّد عند العودة إلى التطبيق.
+  static const staleAfter = Duration(hours: 6);
+
+  /// هل قدُمت الخطة؟ لم تُبنَ، أو تغيّر اليوم، أو مضت [staleAfter]، أو عادت الساعة للخلف.
+  static bool isStale(DateTime? plannedAt, DateTime now) =>
+      plannedAt == null ||
+      now.isBefore(plannedAt) ||
+      now.day != plannedAt.day ||
+      now.difference(plannedAt) >= staleAfter;
+
   /// مواعيد الأذكار حسب الفترة المختارة:
   ///   3 ساعات → 9, 12, 15, 18, 21 (5/يوم) — 5 ساعات → 9, 14, 19 (3/يوم)
   static List<int> slotsFor(int intervalHours) =>
       intervalHours == 3 ? const [9, 12, 15, 18, 21] : const [9, 14, 19];
 
+  /// التذكير اليومي بالرقية: ٨ مساءً (لا يتعارض مع مواعيد الأذكار). وفي رمضان ٤:٣٠
+  /// عصراً لأن الثامنة وقت العشاء والتراويح.
+  static (int, int) ruqyahTime({required bool ramadan}) =>
+      ramadan ? (16, 30) : (20, 0);
+
   /// كل مواعيد الأذكار القادمة (بعد [now]) بالترتيب، بحد أقصى [budget] موعداً
-  /// و[maxDays] يوماً، مع استبعاد ساعات الهدوء.
+  /// و[maxDays] يوماً، مع استبعاد ساعات الهدوء وما يستبعده [skip].
   static List<tz.TZDateTime> dhikrTimes({
     required tz.TZDateTime now,
     required List<int> slots,
     required int budget,
     required bool Function(int hour) isQuietHour,
+    bool Function(DateTime t)? skip,
     int maxDays = 21,
   }) {
     final out = <tz.TZDateTime>[];
@@ -685,6 +746,7 @@ class NotificationPlan {
         if (isQuietHour(hour)) continue;
         final t = tz.TZDateTime(now.location, now.year, now.month, now.day + day, hour);
         if (!t.isAfter(now)) continue;
+        if (skip != null && skip(t)) continue;
         out.add(t);
         if (out.length >= budget) break;
       }
